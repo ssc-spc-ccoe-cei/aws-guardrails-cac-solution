@@ -147,6 +147,10 @@ def _get_active_account_ids(org_client) -> set:
         if account.get("Id") and str(account.get("State", "")).upper() == "ACTIVE"
     }
     logger.info("Organizations reports %s active account(s).", len(active))
+    
+    if not active:
+        raise RuntimeError("No ACTIVE accounts returned by Organizations; refusing to publish an empty report.")
+        
     return active
 
 
@@ -255,8 +259,8 @@ def _iter_aggregate_compliance(config_client, org_client, aggregator_name: str):
                 continue
 
             account_id = row.get("accountId", "UNKNOWN")
-            # Allow-list guard: covers accounts that were removed from the
-            # organization outright and so cannot appear in the NOT IN clause.
+            
+            # Post-query filtering to avoid evidence from inactive accounts
             if account_id not in active_accounts:
                 skipped_accounts.add(account_id)
                 continue
