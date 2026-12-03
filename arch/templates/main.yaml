@@ -1969,7 +1969,7 @@ Resources:
       Path: "/"
       Policies:
         # ------------------------------------------------------------------
-        # 1) CloudFormation + S3 (nested stacks, StackSets, template fetch)
+        # 1) CloudFormation + S3 + KMS (nested stacks, StackSets, template fetch)
         # ------------------------------------------------------------------
         - PolicyName: StacksAndTemplates
           PolicyDocument:
@@ -2010,6 +2010,22 @@ Resources:
                 Resource:
                   - !Sub "arn:${AWS::Partition}:s3:::${PipelineBucket}"
                   - !Sub "arn:${AWS::Partition}:s3:::${PipelineBucket}/*"
+              - Sid: PipelineBucketDecrypt
+                # Some client roots encrypt the pipeline bucket with an unnamed KMS
+                # key. Limit the required wildcard key ARN to this bucket's S3 context.
+                Effect: Allow
+                Action:
+                  - "kms:Decrypt"
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:kms:${AWS::Region}:${AWS::AccountId}:key/*"
+                Condition:
+                  StringEquals:
+                    "kms:CallerAccount": !Ref AWS::AccountId
+                    "kms:ViaService": !Sub "s3.${AWS::Region}.${AWS::URLSuffix}"
+                  StringLike:
+                    "kms:EncryptionContext:aws:s3:arn":
+                      - !Sub "arn:${AWS::Partition}:s3:::${PipelineBucket}"
+                      - !Sub "arn:${AWS::Partition}:s3:::${PipelineBucket}/*"
         # ------------------------------------------------------------------
         # 2) IAM (roles + attached inline/managed policies + PassRole)
         # ------------------------------------------------------------------
@@ -2110,6 +2126,7 @@ Resources:
                   - "lambda:*"
                 Resource:
                   - !Sub "arn:${AWS::Partition}:lambda:*:${AWS::AccountId}:function:${OrganizationName}*"
+                  - !Sub "arn:${AWS::Partition}:lambda:*:${AWS::AccountId}:function:${RootStackName}*"
               - Sid: ManagePartitionStateTable
                 # DeletionPolicy: Retain means CreateTable/DeleteTable are not
                 # expected on updates — only Describe/Update/Tag/PITR ops.
