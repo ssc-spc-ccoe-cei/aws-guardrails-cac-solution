@@ -2080,6 +2080,7 @@ Resources:
                   - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${OrganizationName}*"
                   - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${RolePrefix}*"
                   - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${AccelRolePrefix}*"
+                  - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${RootStackName}*"
                 Condition:
                   StringEquals:
                     "iam:PassedToService":
