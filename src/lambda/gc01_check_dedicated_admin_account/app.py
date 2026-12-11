@@ -5,12 +5,15 @@
 import json
 import logging
 import datetime
+import os
 
 import botocore.exceptions
 
+#Configuration from environment variables
+
 # Feature flag: when True, use PIM/JIT logic (CloudTrail-based recent elevation checks)
 # Default False preserves original behaviour.
-PIM_ENABLED = False
+PIM_ENABLED = os.environ.get("PIM_ENABLED", 'false').lower() == 'true'
 
 from utils import (
     is_scheduled_notification,
@@ -207,11 +210,13 @@ def policy_doc_gives_admin_access(policy_doc: str) -> bool:
         document_dict = policy_doc
     
     statement = document_dict.get("Statement", [])
+    statement = statement if isinstance(statement, list) else [statement]
+    
     for statement_component in statement:
         if (
             statement_component.get("Effect", "") == "Allow"
-            and statement_component.get("Action", "") == "*"
-            and statement_component.get("Resource", "") == "*"
+            and statement_component.get("Action", "") in ["*", ["*"]]
+            and statement_component.get("Resource", "") in ["*", ["*"]]
            # and "Principal" in statement_component
         ):
          return True
